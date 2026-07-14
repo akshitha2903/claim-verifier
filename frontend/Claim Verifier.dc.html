@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;padding:0;background:#0F1216;}
+*{box-sizing:border-box;}
+::selection{background:rgba(95,168,255,.3);}
+@keyframes cvPulse{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.55;transform:scale(.92);}}
+@keyframes cvDash{to{stroke-dashoffset:-24;}}
+@keyframes cvFadeUp{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+@keyframes cvBlink{0%,100%{opacity:1;}50%{opacity:.2;}}
+@keyframes cvSpin{to{transform:rotate(360deg);}}
+@keyframes cvGlow{0%,100%{box-shadow:0 0 0 0 rgba(95,168,255,.35);}50%{box-shadow:0 0 0 7px rgba(95,168,255,0);}}
+@keyframes cvBarIn{from{transform:scaleX(0);}to{transform:scaleX(1);}}
+textarea:focus,input:focus{outline:none;border-color:rgba(95,168,255,.55) !important;}
+::-webkit-scrollbar{width:9px;height:9px;}
+::-webkit-scrollbar-thumb{background:#2A3340;border-radius:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#0F1216;color:#E6EAF2;font-family:'Space Grotesk',system-ui,sans-serif;display:flex;flex-direction:column;">
+
+  <!-- ============ HEADER ============ -->
+  <header style="display:flex;align-items:center;gap:20px;padding:0 28px;height:64px;border-bottom:1px solid rgba(255,255,255,0.07);background:#12161C;position:sticky;top:0;z-index:50;">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div style="width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,#5FA8FF,#3ECF8E);display:grid;place-items:center;font-family:'JetBrains Mono',monospace;font-weight:700;font-size:14px;color:#0F1216;">✓</div>
+      <div>
+        <div style="font-weight:700;font-size:15px;letter-spacing:.04em;">CLAIM VERIFIER</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#5A6478;letter-spacing:.06em;">MULTI-AGENT VERIFICATION ENGINE</div>
+      </div>
+    </div>
+    <nav style="display:flex;gap:4px;margin-left:28px;">
+      <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+        <button onClick="{{ t.onClick }}" style="{{ t.style }}">{{ t.label }}</button>
+      </sc-for>
+    </nav>
+    <div style="margin-left:auto;display:flex;align-items:center;gap:10px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#8B95A7;">
+      <span style="{{ healthDotStyle }}"></span>
+      <span>{{ healthLabel }}</span>
+      <span style="color:#3A4356;">·</span>
+      <span style="color:#5A6478;">{{ backendUrl }}</span>
+    </div>
+  </header>
+
+  <main style="flex:1;width:100%;max-width:1180px;margin:0 auto;padding:28px 28px 60px;">
+
+  <!-- ============ VERIFY TAB ============ -->
+  <sc-if value="{{ showVerify }}" hint-placeholder-val="{{ true }}">
+  <div data-screen-label="Verify">
+
+    <!-- Input card -->
+    <div style="background:#151A21;border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:22px;">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;">
+        <div style="font-size:13px;font-weight:600;letter-spacing:.08em;color:#8B95A7;">CLAIM TO VERIFY</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#5A6478;">{{ charCount }} chars</div>
+      </div>
+      <textarea value="{{ claimText }}" onChange="{{ onClaimInput }}" onKeyDown="{{ onClaimKey }}" placeholder="Enter a claim, or paste a paragraph containing claims… (⌘⏎ to run)" rows="3" style="width:100%;margin-top:12px;background:#0F1216;color:#E6EAF2;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:14px 16px;font-family:'Space Grotesk',system-ui,sans-serif;font-size:16px;line-height:1.5;resize:vertical;min-height:84px;"></textarea>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap;">
+        <span style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#5A6478;letter-spacing:.05em;">TRY:</span>
+        <sc-for list="{{ examples }}" as="ex" hint-placeholder-count="3">
+          <button onClick="{{ ex.onClick }}" style="background:#1B212B;border:1px solid rgba(255,255,255,0.09);color:#B9C2D4;font-family:'JetBrains Mono',monospace;font-size:11.5px;padding:7px 12px;border-radius:999px;cursor:pointer;text-align:left;" style-hover="border-color:rgba(95,168,255,.5);color:#E6EAF2;">{{ ex.short }}</button>
+        </sc-for>
+        <button onClick="{{ onRun }}" disabled="{{ runDisabled }}" style="{{ runBtnStyle }}">{{ runBtnLabel }}</button>
+      </div>
+    </div>
+
+    <!-- Pipeline -->
+    <sc-if value="{{ showPipeline }}" hint-placeholder-val="{{ false }}">
+    <div style="background:#151A21;border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:22px;margin-top:18px;animation:cvFadeUp .4s ease both;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div style="font-size:13px;font-weight:600;letter-spacing:.08em;color:#8B95A7;">AGENT PIPELINE</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#5FA8FF;">{{ elapsedLabel }}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-top:20px;">
+        <sc-for list="{{ stages }}" as="s" hint-placeholder-count="5">
+          <div style="position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 6px;">
+            <div style="{{ s.connStyle }}"></div>
+            <div style="{{ s.nodeStyle }}">{{ s.icon }}</div>
+            <div style="{{ s.nameStyle }}">{{ s.name }}</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#5A6478;margin-top:3px;line-height:1.35;">{{ s.desc }}</div>
+          </div>
+        </sc-for>
+      </div>
+      <!-- Activity log -->
+      <div style="margin-top:20px;background:#0C0F13;border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:14px 16px;max-height:210px;overflow-y:auto;display:flex;flex-direction:column-reverse;">
+        <div>
+          <sc-for list="{{ logs }}" as="lg" hint-placeholder-count="2">
+            <div style="display:flex;gap:12px;font-family:'JetBrains Mono',monospace;font-size:11.5px;line-height:1.9;animation:cvFadeUp .25s ease both;">
+              <span style="color:#3E4A5E;flex:none;">{{ lg.t }}</span>
+              <span style="{{ lg.style }}">{{ lg.msg }}</span>
+            </div>
+          </sc-for>
+          <sc-if value="{{ isRunning }}" hint-placeholder-val="{{ false }}">
+            <span style="display:inline-block;width:8px;height:14px;background:#5FA8FF;animation:cvBlink 1s step-end infinite;vertical-align:middle;"></span>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <!-- Error -->
+    <sc-if value="{{ showError }}" hint-placeholder-val="{{ false }}">
+    <div style="background:rgba(242,109,94,0.07);border:1px solid rgba(242,109,94,0.35);border-radius:14px;padding:20px 22px;margin-top:18px;animation:cvFadeUp .3s ease both;">
+      <div style="font-weight:600;color:#F26D5E;font-size:14px;">Verification failed</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#B9C2D4;margin-top:8px;line-height:1.6;">{{ errorMsg }}</div>
+      <div style="display:flex;gap:10px;margin-top:14px;">
+        <button onClick="{{ onRun }}" style="background:#F26D5E;color:#0F1216;border:none;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;padding:9px 18px;border-radius:8px;cursor:pointer;">Retry</button>
+        <button onClick="{{ onSimulate }}" style="background:transparent;color:#8B95A7;border:1px solid rgba(255,255,255,0.14);font-family:'Space Grotesk',sans-serif;font-weight:500;font-size:13px;padding:9px 18px;border-radius:8px;cursor:pointer;" style-hover="color:#E6EAF2;">Preview with sample data</button>
+      </div>
+    </div>
+    </sc-if>
+
+    <!-- Result -->
+    <sc-if value="{{ showResult }}" hint-placeholder-val="{{ false }}">
+    <div>
+      <!-- Verdict banner -->
+      <div style="{{ verdictBannerStyle }}">
+        <div style="display:flex;align-items:center;gap:18px;flex-wrap:wrap;">
+          <div style="{{ verdictChipStyle }}">{{ verdictLabel }}</div>
+          <div style="flex:1;min-width:220px;">
+            <div style="font-size:17px;line-height:1.45;font-weight:500;">“{{ verifiedClaim }}”</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-family:'JetBrains Mono',monospace;font-size:30px;font-weight:600;color:{{ verdictColor }};">{{ confidencePct }}</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#5A6478;letter-spacing:.08em;">CONFIDENCE</div>
+          </div>
+        </div>
+        <div style="height:6px;background:rgba(255,255,255,0.07);border-radius:3px;margin-top:16px;overflow:hidden;">
+          <div style="{{ confBarStyle }}"></div>
+        </div>
+        <div style="display:flex;gap:22px;margin-top:12px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#5A6478;">
+          <span>{{ subCountLabel }}</span><span>{{ citCountLabel }}</span><span>{{ elapsedFinal }}</span>
+        </div>
+      </div>
+
+      <!-- Sub-verdicts -->
+      <sc-if value="{{ hasSubs }}" hint-placeholder-val="{{ false }}">
+      <div style="margin-top:18px;">
+        <div style="font-size:13px;font-weight:600;letter-spacing:.08em;color:#8B95A7;margin:0 2px 12px;">ASSERTION-LEVEL VERDICTS</div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <sc-for list="{{ subs }}" as="sv" hint-placeholder-count="2">
+            <div style="{{ sv.cardStyle }}">
+              <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#5A6478;">{{ sv.idx }}</span>
+                <span style="{{ sv.chipStyle }}">{{ sv.labelText }}</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#8B95A7;background:#1B212B;border:1px solid rgba(255,255,255,0.08);padding:3px 9px;border-radius:6px;">{{ sv.model }}</span>
+                <div style="margin-left:auto;display:flex;align-items:center;gap:10px;min-width:150px;">
+                  <div style="flex:1;height:5px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;"><div style="{{ sv.barStyle }}"></div></div>
+                  <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:{{ sv.color }};">{{ sv.confStr }}</span>
+                </div>
+              </div>
+              <div style="{{ sv.reasonStyle }}">{{ sv.reasoning }}</div>
+              <button onClick="{{ sv.onToggle }}" style="background:none;border:none;color:#5FA8FF;font-family:'JetBrains Mono',monospace;font-size:11px;cursor:pointer;padding:6px 0 0;letter-spacing:.04em;">{{ sv.toggleLabel }}</button>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      </sc-if>
+
+      <!-- Citations -->
+      <sc-if value="{{ hasCitations }}" hint-placeholder-val="{{ false }}">
+      <div style="margin-top:18px;">
+        <div style="font-size:13px;font-weight:600;letter-spacing:.08em;color:#8B95A7;margin:0 2px 12px;">EVIDENCE &amp; CITATIONS</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;">
+          <sc-for list="{{ citations }}" as="c" hint-placeholder-count="2">
+            <div style="background:#151A21;border:1px solid rgba(255,255,255,0.08);border-left:2px solid #5FA8FF;border-radius:10px;padding:16px 18px;animation:cvFadeUp .4s ease both;">
+              <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#5FA8FF;letter-spacing:.03em;">{{ c.source }}</div>
+              <div style="font-size:13.5px;line-height:1.6;color:#B9C2D4;margin-top:8px;">{{ c.snippet }}</div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+      </sc-if>
+    </div>
+    </sc-if>
+  </div>
+  </sc-if>
+
+  <!-- ============ HISTORY TAB ============ -->
+  <sc-if value="{{ showHistory }}" hint-placeholder-val="{{ false }}">
+  <div data-screen-label="History">
+    <div style="display:flex;align-items:baseline;justify-content:space-between;">
+      <div style="font-size:13px;font-weight:600;letter-spacing:.08em;color:#8B95A7;">VERIFICATION HISTORY</div>
+      <sc-if value="{{ hasHistory }}" hint-placeholder-val="{{ false }}">
+        <button onClick="{{ onClearHistory }}" style="background:none;border:none;color:#5A6478;font-family:'JetBrains Mono',monospace;font-size:11px;cursor:pointer;" style-hover="color:#F26D5E;">clear all</button>
+      </sc-if>
+    </div>
+    <sc-if value="{{ hasHistory }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px;">
+      <sc-for list="{{ historyRows }}" as="h" hint-placeholder-count="3">
+        <button onClick="{{ h.onClick }}" style="display:flex;align-items:center;gap:16px;background:#151A21;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:16px 18px;cursor:pointer;text-align:left;width:100%;color:#E6EAF2;font-family:'Space Grotesk',sans-serif;" style-hover="border-color:rgba(95,168,255,.4);">
+          <span style="{{ h.chipStyle }}">{{ h.labelText }}</span>
+          <span style="flex:1;font-size:14.5px;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ h.text }}</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:{{ h.color }};flex:none;">{{ h.confStr }}</span>
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#5A6478;flex:none;">{{ h.when }}</span>
+        </button>
+      </sc-for>
+    </div>
+    </sc-if>
+    <sc-if value="{{ noHistory }}" hint-placeholder-val="{{ false }}">
+      <div style="margin-top:40px;text-align:center;color:#5A6478;font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.8;">No runs yet.<br>Verified claims will appear here (stored locally).</div>
+    </sc-if>
+  </div>
+  </sc-if>
+
+  <!-- ============ RETRIEVAL TAB ============ -->
+  <sc-if value="{{ showRetrieval }}" hint-placeholder-val="{{ false }}">
+  <div data-screen-label="Retrieval Explorer">
+    <div style="background:#151A21;border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:22px;">
+      <div style="font-size:13px;font-weight:600;letter-spacing:.08em;color:#8B95A7;">RETRIEVAL EXPLORER</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#5A6478;margin-top:6px;">Query the hybrid RAG index directly — dense (Qdrant) + sparse (BM25) with reciprocal-rank fusion.</div>
+      <div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap;">
+        <input value="{{ retrQuery }}" onChange="{{ onRetrInput }}" onKeyDown="{{ onRetrKey }}" placeholder="Assertion to retrieve evidence for…" style="flex:1;min-width:280px;background:#0F1216;color:#E6EAF2;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:12px 16px;font-family:'Space Grotesk',sans-serif;font-size:15px;">
+        <button onClick="{{ onToggleRewrite }}" style="{{ rewriteBtnStyle }}">{{ rewriteBtnLabel }}</button>
+        <button onClick="{{ onRetrieve }}" disabled="{{ retrLoading }}" style="background:#5FA8FF;color:#0F1216;border:none;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:14px;padding:12px 22px;border-radius:10px;cursor:pointer;">{{ retrBtnLabel }}</button>
+      </div>
+    </div>
+    <sc-if value="{{ retrError }}" hint-placeholder-val="{{ false }}">
+      <div style="margin-top:14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#F26D5E;">{{ retrErrorMsg }}</div>
+    </sc-if>
+    <sc-if value="{{ hasRetrResults }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:18px;">
+      <sc-for list="{{ retrRows }}" as="r" hint-placeholder-count="3">
+        <div style="background:#151A21;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:16px 18px;animation:cvFadeUp .35s ease both;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#5A6478;">#{{ r.rank }}</span>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#5FA8FF;">{{ r.source }}</span>
+            <div style="margin-left:auto;display:flex;align-items:center;gap:10px;width:180px;">
+              <div style="flex:1;height:5px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden;"><div style="{{ r.barStyle }}"></div></div>
+              <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:#3ECF8E;">{{ r.score }}</span>
+            </div>
+          </div>
+          <div style="font-size:13.5px;line-height:1.6;color:#B9C2D4;margin-top:9px;">{{ r.snippet }}</div>
+        </div>
+      </sc-for>
+    </div>
+    </sc-if>
+  </div>
+  </sc-if>
+
+  <!-- ============ METRICS TAB ============ -->
+  <sc-if value="{{ showMetrics }}" hint-placeholder-val="{{ false }}">
+  <div data-screen-label="Gateway Metrics">
+    <div style="display:flex;align-items:baseline;justify-content:space-between;">
+      <div style="font-size:13px;font-weight:600;letter-spacing:.08em;color:#8B95A7;">LLM GATEWAY METRICS</div>
+      <button onClick="{{ onRefreshMetrics }}" style="background:none;border:1px solid rgba(255,255,255,0.14);color:#8B95A7;font-family:'JetBrains Mono',monospace;font-size:11px;padding:7px 14px;border-radius:8px;cursor:pointer;" style-hover="color:#E6EAF2;">{{ metricsRefreshLabel }}</button>
+    </div>
+    <sc-if value="{{ metricsError }}" hint-placeholder-val="{{ false }}">
+      <div style="margin-top:14px;font-family:'JetBrains Mono',monospace;font-size:12px;color:#F26D5E;">{{ metricsErrorMsg }}</div>
+    </sc-if>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px;margin-top:14px;">
+      <sc-for list="{{ metricCards }}" as="m" hint-placeholder-count="6">
+        <div style="background:#151A21;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:18px;">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#5A6478;letter-spacing:.08em;">{{ m.label }}</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:600;color:{{ m.color }};margin-top:8px;">{{ m.value }}</div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#5A6478;margin-top:5px;">{{ m.sub }}</div>
+        </div>
+      </sc-for>
+    </div>
+    <sc-if value="{{ hasLatencies }}" hint-placeholder-val="{{ false }}">
+    <div style="background:#151A21;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:18px;margin-top:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;">
+        <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#5A6478;letter-spacing:.08em;">LATENCY — LAST {{ latCount }} CALLS</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:#8B95A7;">p50 {{ latP50 }} · p95 {{ latP95 }}</div>
+      </div>
+      <div style="display:flex;align-items:flex-end;gap:3px;height:90px;margin-top:14px;">
+        <sc-for list="{{ latBars }}" as="b" hint-placeholder-count="20">
+          <div title="{{ b.title }}" style="{{ b.style }}"></div>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+    <sc-if value="{{ hasProviderErrors }}" hint-placeholder-val="{{ false }}">
+    <div style="background:#151A21;border:1px solid rgba(242,109,94,0.25);border-radius:12px;padding:18px;margin-top:12px;">
+      <div style="font-family:'JetBrains Mono',monospace;font-size:10px;color:#F26D5E;letter-spacing:.08em;">PROVIDER ERRORS</div>
+      <div style="display:flex;gap:18px;margin-top:10px;flex-wrap:wrap;">
+        <sc-for list="{{ providerErrors }}" as="pe" hint-placeholder-count="1">
+          <div style="font-family:'JetBrains Mono',monospace;font-size:12.5px;color:#B9C2D4;">{{ pe.name }} <span style="color:#F26D5E;">×{{ pe.count }}</span></div>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+  </div>
+  </sc-if>
+
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;backendUrl&quot;: {&quot;editor&quot;: &quot;text&quot;, &quot;default&quot;: &quot;http://localhost:7342&quot;, &quot;tsType&quot;: &quot;string&quot;, &quot;section&quot;: &quot;Connection&quot;}}">
+class Component extends DCLogic {
+  state = {
+    tab: 'verify',
+    claimText: '',
+    phase: 'idle', // idle | running | done | error
+    stageIdx: -1,
+    logs: [],
+    result: null,
+    verifiedClaim: '',
+    errorMsg: '',
+    startedAt: 0,
+    elapsed: 0,
+    finalMs: 0,
+    expanded: {},
+    history: [],
+    health: 'checking', // ok | down | checking
+    retrQuery: '',
+    retrRewrite: false,
+    retrLoading: false,
+    retrEvidence: null,
+    retrError: '',
+    metrics: null,
+    metricsLoading: false,
+    metricsError: '',
+    simulated: false,
+  };
+
+  base() { return (this.props.backendUrl ?? 'http://localhost:7342').replace(/\/+$/, ''); }
+
+  componentDidMount() {
+    try { this.setState({ history: JSON.parse(localStorage.getItem('cv_history_v1') || '[]') }); } catch (e) {}
+    this.checkHealth();
+    this._healthTimer = setInterval(() => this.checkHealth(), 15000);
+  }
+  componentWillUnmount() {
+    clearInterval(this._healthTimer);
+    this.clearTimers();
+  }
+  clearTimers() {
+    (this._timers || []).forEach(clearTimeout);
+    this._timers = [];
+    clearInterval(this._elapsedTimer);
+  }
+  after(ms, fn) { this._timers = this._timers || []; this._timers.push(setTimeout(fn, ms)); }
+
+  async checkHealth() {
+    try {
+      const r = await fetch(this.base() + '/health', { signal: AbortSignal.timeout(4000) });
+      this.setState({ health: r.ok ? 'ok' : 'down' });
+    } catch (e) { this.setState({ health: 'down' }); }
+  }
+
+  pushLog(msg, kind) {
+    const d = new Date();
+    const t = d.toTimeString().slice(0, 8) + '.' + String(d.getMilliseconds()).padStart(3, '0').slice(0, 2);
+    this.setState(s => ({ logs: [...s.logs, { t, msg, kind: kind || 'info' }] }));
+  }
+
+  startRun(text) {
+    this.clearTimers();
+    this.setState({ phase: 'running', stageIdx: 0, logs: [], result: null, errorMsg: '', startedAt: Date.now(), elapsed: 0, expanded: {}, verifiedClaim: text, simulated: false });
+    this._elapsedTimer = setInterval(() => this.setState({ elapsed: Date.now() - this.state.startedAt }), 100);
+    // staged narration while the backend works
+    this.pushLog('POST /verify — dispatching claim to orchestrator', 'sys');
+    this.after(600,  () => { this.pushLog('[decompose] gemini-2.5-flash-lite splitting claim into atomic assertions…', 'work'); });
+    this.after(2600, () => { this.setState({ stageIdx: 1 }); this.pushLog('[retrieve] fan-out: hybrid search per assertion (Qdrant dense + BM25 sparse)…', 'work'); });
+    this.after(4800, () => { this.setState({ stageIdx: 2 }); this.pushLog('[gate] LLM judging evidence sufficiency — may loop back with a rewritten query', 'work'); });
+    this.after(6400, () => { this.pushLog('[gate] adaptive loop: reformulate → retrieve → re-judge (bounded retries)', 'dim'); });
+    this.after(8200, () => { this.setState({ stageIdx: 3 }); this.pushLog('[verify] dual-model judgment: gemini-2.5-flash ∥ gemini-2.5-flash-lite', 'work'); });
+    this.after(11500,() => { this.setState({ stageIdx: 4 }); this.pushLog('[adjudicate] reconciling independent verdicts → calibrated confidence…', 'work'); });
+    this.after(16000,() => { this.pushLog('[gateway] still working — caching, routing and failover are handled transparently', 'dim'); });
+  }
+
+  finishRun(data, ms, simulated) {
+    this.clearTimers();
+    this.setState({ stageIdx: 4 });
+    this.pushLog('[adjudicate] FINAL verdict: ' + data.label + ' (confidence ' + (data.confidence * 100).toFixed(0) + '%)', 'ok');
+    this.pushLog('done in ' + (ms / 1000).toFixed(1) + 's — ' + (data.sub_verdicts || []).length + ' sub-verdict(s), ' + (data.citations || []).length + ' citation(s)', 'sys');
+    setTimeout(() => {
+      this.setState({ phase: 'done', stageIdx: 5, result: data, finalMs: ms, simulated: !!simulated });
+      if (!simulated) this.saveHistory(data, ms);
+    }, 700);
+  }
+
+  saveHistory(data, ms) {
+    const entry = { ts: Date.now(), text: this.state.verifiedClaim, ms, result: data };
+    const history = [entry, ...this.state.history].slice(0, 50);
+    this.setState({ history });
+    try { localStorage.setItem('cv_history_v1', JSON.stringify(history)); } catch (e) {}
+  }
+
+  async runVerify() {
+    const text = this.state.claimText.trim();
+    if (!text || this.state.phase === 'running') return;
+    this.startRun(text);
+    const t0 = Date.now();
+    try {
+      const r = await fetch(this.base() + '/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+      if (!r.ok) {
+        let detail = 'HTTP ' + r.status;
+        try { detail += ' — ' + ((await r.json()).detail || ''); } catch (e) {}
+        throw new Error(detail);
+      }
+      const data = await r.json();
+      this.finishRun(data, Date.now() - t0, false);
+    } catch (e) {
+      this.clearTimers();
+      const hint = (e.name === 'TypeError' || /fetch/i.test(String(e.message)))
+        ? String(e.message) + '\nIs the backend running on ' + this.base() + '? CORS must allow this origin (add CORSMiddleware with allow_origins=["*"] in FastAPI).'
+        : String(e.message);
+      this.pushLog('✗ ' + String(e.message), 'err');
+      this.setState({ phase: 'error', errorMsg: hint });
+    }
+  }
+
+  simulate() {
+    const text = this.state.verifiedClaim || this.state.claimText.trim() || 'The Eiffel Tower is located in Berlin.';
+    this.setState({ claimText: text });
+    this.startRun(text);
+    const mk = (label, conf, model, reasoning) => ({ assertion_id: crypto.randomUUID(), label, confidence: conf, model, reasoning });
+    const data = {
+      claim_id: crypto.randomUUID(),
+      label: 'refuted', confidence: 0.94,
+      citations: [
+        { source_id: 'Eiffel_Tower', snippet: 'The Eiffel Tower is a wrought-iron lattice tower on the Champ de Mars in Paris, France. It is named after the engineer Gustave Eiffel, whose company designed and built the tower.' },
+        { source_id: 'Paris', snippet: 'Paris is the capital and most populous city of France. Landmarks include the Eiffel Tower, the Louvre, and Notre-Dame.' },
+      ],
+      sub_verdicts: [
+        mk('refuted', 0.96, 'gemini-2.5-flash', 'The retrieved evidence explicitly states the Eiffel Tower stands on the Champ de Mars in Paris, France — directly contradicting the assertion that it is located in Berlin.'),
+        mk('refuted', 0.91, 'gemini-2.5-flash-lite', 'Evidence from the Eiffel_Tower source places the tower in Paris. No evidence supports a Berlin location. The assertion is refuted.'),
+      ],
+    };
+    this.after(13500, () => this.finishRun(data, 13500, true));
+  }
+
+  async runRetrieve() {
+    const q = this.state.retrQuery.trim();
+    if (!q || this.state.retrLoading) return;
+    this.setState({ retrLoading: true, retrError: '', retrEvidence: null });
+    try {
+      const r = await fetch(this.base() + '/rag/retrieve', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ assertion: q, use_rewrite: this.state.retrRewrite }),
+      });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const data = await r.json();
+      this.setState({ retrEvidence: data.evidence || [], retrLoading: false });
+    } catch (e) {
+      this.setState({ retrLoading: false, retrError: String(e.message) + ' — is the backend reachable at ' + this.base() + '?' });
+    }
+  }
+
+  async loadMetrics() {
+    this.setState({ metricsLoading: true, metricsError: '' });
+    try {
+      const r = await fetch(this.base() + '/gateway/metrics');
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      this.setState({ metrics: await r.json(), metricsLoading: false });
+    } catch (e) {
+      this.setState({ metricsLoading: false, metricsError: String(e.message) + ' — is the backend reachable at ' + this.base() + '?' });
+    }
+  }
+
+  // ---------- style helpers ----------
+  verdictColor(label) {
+    return label === 'supported' ? '#3ECF8E' : label === 'refuted' ? '#F26D5E' : '#E5B34D';
+  }
+  verdictText(label) {
+    return label === 'supported' ? 'SUPPORTED' : label === 'refuted' ? 'REFUTED' : 'NOT ENOUGH INFO';
+  }
+  chip(label) {
+    const c = this.verdictColor(label);
+    return 'flex:none;font-family:JetBrains Mono,monospace;font-size:11px;font-weight:600;letter-spacing:.06em;color:' + c + ';background:' + c + '1A;border:1px solid ' + c + '55;padding:5px 11px;border-radius:7px;';
+  }
+
+  renderVals() {
+    const s = this.state;
+    const running = s.phase === 'running';
+
+    // tabs
+    const tabDefs = [
+      ['verify', 'Verify'], ['history', 'History'], ['retrieval', 'Retrieval'], ['metrics', 'Metrics'],
+    ];
+    const tabs = tabDefs.map(([id, label]) => ({
+      label,
+      style: 'border:none;cursor:pointer;font-family:Space Grotesk,sans-serif;font-weight:600;font-size:13.5px;padding:8px 16px;border-radius:8px;' +
+        (s.tab === id ? 'background:#232B37;color:#E6EAF2;' : 'background:transparent;color:#8B95A7;'),
+      onClick: () => {
+        this.setState({ tab: id });
+        if (id === 'metrics' && !s.metrics) this.loadMetrics();
+      },
+    }));
+
+    // health
+    const hColor = s.health === 'ok' ? '#3ECF8E' : s.health === 'down' ? '#F26D5E' : '#E5B34D';
+    const healthDotStyle = 'width:8px;height:8px;border-radius:50%;background:' + hColor + ';' + (s.health === 'ok' ? 'box-shadow:0 0 8px ' + hColor + '88;' : 'animation:cvBlink 1.4s infinite;');
+    const healthLabel = s.health === 'ok' ? 'BACKEND LIVE' : s.health === 'down' ? 'BACKEND OFFLINE' : 'CHECKING…';
+
+    // examples
+    const exTexts = [
+      'The Eiffel Tower is located in Berlin.',
+      'Barack Obama was the 44th President of the United States.',
+      'The Great Wall of China is visible from the Moon with the naked eye.',
+    ];
+    const examples = exTexts.map(t => ({
+      short: t.length > 52 ? t.slice(0, 50) + '…' : t,
+      onClick: () => this.setState({ claimText: t }),
+    }));
+
+    // pipeline stages
+    const stageDefs = [
+      ['◇', 'Decompose', 'split into atomic assertions'],
+      ['⌕', 'Retrieve', 'hybrid RAG · dense + BM25'],
+      ['⟳', 'Evidence Gate', 'sufficient? loop or proceed'],
+      ['≡', 'Verify ×2', 'independent dual-model'],
+      ['⚖', 'Adjudicate', 'reconcile → final verdict'],
+    ];
+    const stages = stageDefs.map(([icon, name, desc], i) => {
+      const st = s.phase === 'idle' ? 'idle' : (i < s.stageIdx || s.phase === 'done') ? 'done' : (i === s.stageIdx && running) ? 'active' : 'wait';
+      const nodeBase = 'width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:18px;z-index:1;transition:all .4s;';
+      let nodeStyle, nameColor;
+      if (st === 'done') { nodeStyle = nodeBase + 'background:rgba(62,207,142,0.14);border:1.5px solid #3ECF8E;color:#3ECF8E;'; nameColor = '#3ECF8E'; }
+      else if (st === 'active') { nodeStyle = nodeBase + 'background:rgba(95,168,255,0.16);border:1.5px solid #5FA8FF;color:#5FA8FF;animation:cvPulse 1.2s ease-in-out infinite, cvGlow 1.2s ease-in-out infinite;'; nameColor = '#5FA8FF'; }
+      else { nodeStyle = nodeBase + 'background:#171C24;border:1.5px solid rgba(255,255,255,0.1);color:#5A6478;'; nameColor = '#5A6478'; }
+      const connColor = (st === 'done') ? '#3ECF8E55' : (st === 'active') ? '#5FA8FF55' : 'rgba(255,255,255,0.08)';
+      return {
+        icon: st === 'done' ? '✓' : icon,
+        name, desc,
+        nodeStyle,
+        nameStyle: 'font-weight:600;font-size:12.5px;margin-top:9px;color:' + nameColor + ';transition:color .4s;',
+        connStyle: i === 0 ? 'display:none;' : 'position:absolute;top:22px;right:50%;width:100%;height:1.5px;background:' + connColor + ';z-index:0;transition:background .4s;',
+      };
+    });
+
+    // logs
+    const logColors = { sys: '#5FA8FF', work: '#B9C2D4', dim: '#5A6478', ok: '#3ECF8E', err: '#F26D5E' };
+    const logs = s.logs.map(l => ({ t: l.t, msg: l.msg, style: 'color:' + (logColors[l.kind] || '#B9C2D4') + ';white-space:pre-wrap;' }));
+
+    // result
+    const r = s.result;
+    const vColor = r ? this.verdictColor(r.label) : '#8B95A7';
+    const confPct = r ? Math.round(r.confidence * 100) + '%' : '';
+    const subs = r ? (r.sub_verdicts || []).map((sv, i) => {
+      const c = this.verdictColor(sv.label);
+      const open = !!s.expanded[i];
+      const reason = sv.reasoning || '';
+      const needsClamp = reason.length > 220;
+      return {
+        idx: 'A' + String(i + 1).padStart(2, '0'),
+        labelText: this.verdictText(sv.label),
+        chipStyle: this.chip(sv.label),
+        model: sv.model || '—',
+        color: c,
+        confStr: (sv.confidence * 100).toFixed(0) + '%',
+        barStyle: 'height:100%;width:' + (sv.confidence * 100) + '%;background:' + c + ';border-radius:3px;transform-origin:left;animation:cvBarIn .8s ease both;',
+        reasoning: open || !needsClamp ? reason : reason.slice(0, 220) + '…',
+        reasonStyle: 'font-size:13.5px;line-height:1.65;color:#B9C2D4;margin-top:12px;',
+        toggleLabel: needsClamp ? (open ? '– collapse' : '+ full reasoning') : '',
+        onToggle: () => this.setState(st => ({ expanded: { ...st.expanded, [i]: !st.expanded[i] } })),
+        cardStyle: 'background:#151A21;border:1px solid rgba(255,255,255,0.08);border-radius:12px;padding:18px 20px;animation:cvFadeUp .4s ease both;animation-delay:' + (i * 90) + 'ms;',
+      };
+    }) : [];
+    const citations = r ? (r.citations || []).map(c => ({ source: c.source_id, snippet: c.snippet })) : [];
+
+    // history
+    const historyRows = s.history.map(h => {
+      const c = this.verdictColor(h.result.label);
+      const d = new Date(h.ts);
+      return {
+        labelText: this.verdictText(h.result.label),
+        chipStyle: this.chip(h.result.label),
+        text: h.text,
+        color: c,
+        confStr: Math.round(h.result.confidence * 100) + '%',
+        when: d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) + ' ' + d.toTimeString().slice(0, 5),
+        onClick: () => this.setState({ tab: 'verify', phase: 'done', result: h.result, verifiedClaim: h.text, claimText: h.text, finalMs: h.ms || 0, stageIdx: 5, logs: [], expanded: {}, simulated: false }),
+      };
+    });
+
+    // retrieval
+    const ev = s.retrEvidence || [];
+    const maxScore = ev.length ? Math.max(...ev.map(e => e.score), 0.0001) : 1;
+    const retrRows = ev.map((e, i) => ({
+      rank: i + 1,
+      source: e.source_id,
+      snippet: e.snippet,
+      score: e.score.toFixed(3),
+      barStyle: 'height:100%;width:' + Math.max(4, (e.score / maxScore) * 100) + '%;background:#3ECF8E;border-radius:3px;transform-origin:left;animation:cvBarIn .7s ease both;',
+    }));
+
+    // metrics
+    const m = s.metrics;
+    const fmtUsd = v => '$' + (v ?? 0).toFixed(4);
+    const metricCards = m ? [
+      { label: 'TOTAL REQUESTS', value: String(m.total_requests), color: '#E6EAF2', sub: 'through the gateway' },
+      { label: 'CACHE HIT RATE', value: Math.round((m.cache_hit_rate || 0) * 100) + '%', color: '#3ECF8E', sub: m.cache_hits + ' hits / ' + m.cache_misses + ' misses' },
+      { label: 'TOTAL COST', value: fmtUsd(m.total_cost_usd), color: '#E5B34D', sub: 'across all providers' },
+      { label: 'COST SAVED BY CACHE', value: fmtUsd(m.cache_cost_saved_usd), color: '#3ECF8E', sub: 'exact-match Redis cache' },
+      { label: 'TOKENS IN / OUT', value: (m.total_input_tokens || 0).toLocaleString() + ' / ' + (m.total_output_tokens || 0).toLocaleString(), color: '#5FA8FF', sub: 'prompt / completion' },
+      { label: 'FAILOVERS', value: (m.failover_successes || 0) + ' / ' + (m.failover_attempts || 0), color: (m.failover_attempts ? '#E5B34D' : '#8B95A7'), sub: 'succeeded / attempted' },
+    ] : [];
+    const lats = m ? (m.latencies_ms || []).slice(-48) : [];
+    const maxLat = lats.length ? Math.max(...lats) : 1;
+    const sorted = [...lats].sort((a, b) => a - b);
+    const pct = p => sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] : 0;
+    const latBars = lats.map(v => ({
+      title: Math.round(v) + ' ms',
+      style: 'flex:1;min-width:4px;height:' + Math.max(5, (v / maxLat) * 100) + '%;background:' + (v > pct(0.95) ? '#E5B34D' : '#5FA8FF') + ';border-radius:2px 2px 0 0;opacity:.85;',
+    }));
+    const providerErrors = m ? Object.entries(m.provider_errors || {}).map(([name, count]) => ({ name, count })) : [];
+
+    return {
+      backendUrl: this.base(),
+      tabs, healthDotStyle, healthLabel,
+      showVerify: s.tab === 'verify',
+      showHistory: s.tab === 'history',
+      showRetrieval: s.tab === 'retrieval',
+      showMetrics: s.tab === 'metrics',
+
+      // input
+      claimText: s.claimText,
+      charCount: s.claimText.length,
+      onClaimInput: e => this.setState({ claimText: e.target.value }),
+      onClaimKey: e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') this.runVerify(); },
+      examples,
+      onRun: () => this.runVerify(),
+      runDisabled: running || !s.claimText.trim(),
+      runBtnLabel: running ? 'VERIFYING…' : 'VERIFY CLAIM',
+      runBtnStyle: 'margin-left:auto;border:none;font-family:Space Grotesk,sans-serif;font-weight:700;font-size:13.5px;letter-spacing:.05em;padding:11px 26px;border-radius:10px;transition:all .2s;' +
+        (running || !s.claimText.trim()
+          ? 'background:#232B37;color:#5A6478;cursor:not-allowed;'
+          : 'background:#5FA8FF;color:#0F1216;cursor:pointer;box-shadow:0 4px 18px rgba(95,168,255,.25);'),
+
+      // pipeline
+      showPipeline: s.phase !== 'idle' && s.phase !== 'error',
+      isRunning: running,
+      stages, logs,
+      elapsedLabel: running ? (s.elapsed / 1000).toFixed(1) + 's' : '',
+
+      // error
+      showError: s.phase === 'error',
+      errorMsg: s.errorMsg,
+      onSimulate: () => this.simulate(),
+
+      // result
+      showResult: s.phase === 'done' && !!r,
+      verifiedClaim: s.verifiedClaim,
+      verdictLabel: r ? this.verdictText(r.label) : '',
+      verdictColor: vColor,
+      verdictChipStyle: this.chip(r ? r.label : 'nei') + 'font-size:15px;padding:10px 18px;border-radius:10px;',
+      verdictBannerStyle: 'background:linear-gradient(180deg,' + vColor + '10,#151A21 60%);border:1px solid ' + vColor + '44;border-radius:14px;padding:24px;margin-top:18px;animation:cvFadeUp .45s ease both;',
+      confidencePct: confPct,
+      confBarStyle: 'height:100%;width:' + (r ? r.confidence * 100 : 0) + '%;background:' + vColor + ';border-radius:3px;transform-origin:left;animation:cvBarIn 1s ease both;',
+      subCountLabel: r ? (r.sub_verdicts || []).length + ' SUB-VERDICTS' : '',
+      citCountLabel: r ? (r.citations || []).length + ' CITATIONS' : '',
+      elapsedFinal: s.finalMs ? (s.finalMs / 1000).toFixed(1) + 'S' + (s.simulated ? ' · SIMULATED' : '') : (s.simulated ? 'SIMULATED' : ''),
+      hasSubs: subs.length > 0, subs,
+      hasCitations: citations.length > 0, citations,
+
+      // history
+      hasHistory: s.history.length > 0,
+      noHistory: s.history.length === 0,
+      historyRows,
+      onClearHistory: () => { this.setState({ history: [] }); try { localStorage.setItem('cv_history_v1', '[]'); } catch (e) {} },
+
+      // retrieval
+      retrQuery: s.retrQuery,
+      onRetrInput: e => this.setState({ retrQuery: e.target.value }),
+      onRetrKey: e => { if (e.key === 'Enter') this.runRetrieve(); },
+      onToggleRewrite: () => this.setState({ retrRewrite: !s.retrRewrite }),
+      rewriteBtnLabel: s.retrRewrite ? '✓ query rewrite' : 'query rewrite',
+      rewriteBtnStyle: 'font-family:JetBrains Mono,monospace;font-size:12px;padding:12px 16px;border-radius:10px;cursor:pointer;transition:all .2s;' +
+        (s.retrRewrite ? 'background:rgba(95,168,255,.14);border:1px solid #5FA8FF;color:#5FA8FF;' : 'background:transparent;border:1px solid rgba(255,255,255,0.14);color:#8B95A7;'),
+      onRetrieve: () => this.runRetrieve(),
+      retrLoading: s.retrLoading,
+      retrBtnLabel: s.retrLoading ? 'SEARCHING…' : 'RETRIEVE',
+      retrError: !!s.retrError, retrErrorMsg: s.retrError,
+      hasRetrResults: ev.length > 0, retrRows,
+
+      // metrics
+      onRefreshMetrics: () => this.loadMetrics(),
+      metricsRefreshLabel: s.metricsLoading ? 'loading…' : '↻ refresh',
+      metricsError: !!s.metricsError, metricsErrorMsg: s.metricsError,
+      metricCards,
+      hasLatencies: latBars.length > 0, latBars,
+      latCount: lats.length,
+      latP50: Math.round(pct(0.5)) + 'ms',
+      latP95: Math.round(pct(0.95)) + 'ms',
+      hasProviderErrors: providerErrors.length > 0, providerErrors,
+    };
+  }
+}
+</script>
+</body>
+</html>

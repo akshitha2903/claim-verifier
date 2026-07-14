@@ -1,7 +1,7 @@
 """Gateway load test — run against a live server.
 
 Usage:
-  python scripts/loadtest.py --url http://localhost:8000 --concurrency 10 --requests 50
+  python scripts/loadtest.py --url http://localhost:7342 --concurrency 10 --requests 50
 """
 
 from __future__ import annotations
@@ -68,7 +68,7 @@ async def run_load_test(url: str, concurrency: int, total_requests: int) -> None
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Gateway load test")
-    parser.add_argument("--url", default="http://localhost:8000")
+    parser.add_argument("--url", default="http://localhost:7342")
     parser.add_argument("--concurrency", type=int, default=5)
     parser.add_argument("--requests", type=int, default=20)
     args = parser.parse_args()

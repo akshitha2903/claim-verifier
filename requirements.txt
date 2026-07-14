@@ -7,6 +7,20 @@ asyncpg==0.30.0
 redis==5.2.1
 httpx==0.28.1
 
+# Phase 2 — RAG
+qdrant-client==1.12.1
+rank-bm25==0.2.2
+sentence-transformers==3.3.1
+
+# Phase 3 — Agents
+langgraph==0.2.76
+langfuse>=2.0.0
+mcp==1.9.0
+
+# Phase 4 — Evaluation & Calibration
+ragas>=0.2,<0.3
+langchain-groq>=0.2.0
+
 pytest==8.3.4
 pytest-asyncio==0.25.0
 ruff==0.8.4

@@ -1,0 +1,28 @@
+{
+  "claims_evaluated": 300,
+  "accuracy": 0.7266666666666667,
+  "macro_f1": 0.6822468235009849,
+  "ece_10_bins": 0.23205,
+  "prediction_counts": {
+    "not_enough_info": 44,
+    "supported": 120,
+    "refuted": 136
+  },
+  "class_metrics": {
+    "supported": {
+      "precision": 0.7833333333333333,
+      "recall": 0.9494949494949495,
+      "f1": 0.8584474885844748
+    },
+    "refuted": {
+      "precision": 0.7132352941176471,
+      "recall": 0.8434782608695652,
+      "f1": 0.7729083665338644
+    },
+    "not_enough_info": {
+      "precision": 0.6136363636363636,
+      "recall": 0.313953488372093,
+      "f1": 0.4153846153846154
+    }
+  }
+}

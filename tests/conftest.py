@@ -21,6 +21,7 @@ def _make_mock_redis() -> AsyncMock:
 @pytest.fixture
 def client() -> Generator[TestClient, None, None]:
     mock_redis = _make_mock_redis()
-    with patch("app.gateway.deps.get_redis", AsyncMock(return_value=mock_redis)):
-        with TestClient(app) as test_client:
-            yield test_client
+    with patch("app.llm_gateway.deps.get_redis", AsyncMock(return_value=mock_redis)):
+        with patch("app.main.init_db", AsyncMock()):
+            with TestClient(app) as test_client:
+                yield test_client

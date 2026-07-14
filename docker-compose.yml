@@ -2,15 +2,15 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-veritas}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-veritas}
-      POSTGRES_DB: ${POSTGRES_DB:-veritas}
+      POSTGRES_USER: ${POSTGRES_USER:-verifier}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-verifier}
+      POSTGRES_DB: ${POSTGRES_DB:-verifier}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-veritas}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-verifier}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -27,6 +27,14 @@ services:
       timeout: 5s
       retries: 5
 
+  qdrant:
+    image: qdrant/qdrant:v1.13.2
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
   backend:
     build:
       context: .
@@ -35,17 +43,23 @@ services:
     environment:
       POSTGRES_HOST: postgres
       REDIS_HOST: redis
+      QDRANT_HOST: qdrant
     ports:
-      - "8000:8000"
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+      - "${APP_PORT:-7342}:${APP_PORT:-7342}"
+    command: uvicorn app.main:app --host 0.0.0.0 --port ${APP_PORT:-7342} --reload
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
+      qdrant:
+        condition: service_started
     volumes:
       - ./backend:/app
+      - ./scripts:/scripts
+      - ./data:/data
 
 volumes:
   postgres_data:
   redis_data:
+  qdrant_data:

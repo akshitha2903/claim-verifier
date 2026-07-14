@@ -26,6 +26,8 @@ postgres_data/
 redis_data/
 qdrant_data/
 
+data/fever/
+
 .coverage
 htmlcov/
 coverage.xml

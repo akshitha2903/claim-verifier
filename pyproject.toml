@@ -10,7 +10,11 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "ASYNC"]
-ignore = ["E501"]
+ignore = ["E501", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"scripts/*" = ["E402", "I001"]
+"backend/app/agents/**" = ["I001"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

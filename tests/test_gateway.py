@@ -3,10 +3,10 @@ from unittest.mock import AsyncMock, patch
 import httpx
 import pytest
 from app.core.config import Settings
-from app.gateway.client import Gateway
-from app.gateway.metrics import estimate_cost
-from app.gateway.routing import TaskType, get_route
-from app.gateway.schemas import Message
+from app.llm_gateway.client import Gateway
+from app.llm_gateway.metrics import estimate_cost
+from app.llm_gateway.routing import TaskType, get_route
+from app.llm_gateway.schemas import Message
 
 TEST_SETTINGS = Settings(
     groq_api_key="test-groq",
